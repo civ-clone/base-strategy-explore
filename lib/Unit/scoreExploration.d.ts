@@ -37,6 +37,7 @@ export declare const moveGate: ({
 export declare const goodyHutTerm: ({
   dependencies,
   tile,
+  unit,
 }: MoveContext) => number;
 export declare const discoverableTilesTerm: ({
   dependencies,

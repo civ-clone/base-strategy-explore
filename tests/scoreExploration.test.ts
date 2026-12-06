@@ -8,7 +8,13 @@ import {
 } from '../lib/Unit/scoreExploration';
 import { exploreLand, exploreSea } from '../lib/Unit/explore';
 import testGame, { knowledge } from './lib/testGame';
+import ActionRule from '@civ-clone/core-goody-hut/Rules/Action';
+import Effect from '@civ-clone/core-rule/Effect';
+import GoodyHut from '@civ-clone/core-goody-hut/GoodyHut';
+import GoodyHutAction from '@civ-clone/core-goody-hut/Action';
+import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
 import Tile from '@civ-clone/core-world/Tile';
+import Unit from '@civ-clone/core-unit/Unit';
 import { Warrior } from '@civ-clone/civ1-unit/Units';
 import { createMemory } from '@civ-clone/base-strategy-ai/lib/Memory';
 import { expect } from 'chai';
@@ -86,5 +92,43 @@ describe('scoreExploration', (): void => {
     expect(exploreLand(dependencies, memory, unit)).true;
     expect(at(memory.unitPathData.get(unit)!.end())).to.equal('2,0');
     expect(memory.targets.landTilesToExplore.map(at)).to.eql(['6,0']);
+  });
+});
+
+describe('goodyHutTerm', (): void => {
+  // civ-clone/web-renderer#1638: a hut counts only if the rules have it offer the unit something.
+  it('should score a hut that offers the unit something, and not one that offers it nothing', async (): Promise<void> => {
+    const { addPlayer, addUnit, dependencies, game, world } = await testGame(
+        '25G',
+        5,
+        5
+      ),
+      player = addPlayer(),
+      unit = addUnit(Warrior, player, 0, 2),
+      offers = new RuleRegistry(),
+      offersNothing = new RuleRegistry();
+
+    offers.register(
+      new ActionRule(
+        new Effect(
+          (goodyHut: GoodyHut, unit: Unit): GoodyHutAction =>
+            new (class extends GoodyHutAction {})(goodyHut, unit)
+        )
+      )
+    );
+
+    game.goodyHuts.register(
+      new GoodyHut(world.get(1, 2), offers),
+      new GoodyHut(world.get(0, 1), offersNothing)
+    );
+
+    const scoreFor = (tile: Tile): number =>
+      goodyHutTerm(
+        moveContext(dependencies, player, createMemory(), knowledge, unit, tile)
+      );
+
+    expect(scoreFor(world.get(1, 2))).to.equal(60);
+    expect(scoreFor(world.get(0, 1))).to.equal(0);
+    expect(scoreFor(world.get(1, 1))).to.equal(0);
   });
 });

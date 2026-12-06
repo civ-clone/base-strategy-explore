@@ -81,9 +81,17 @@ export const moveGate = ({
   return null;
 };
 
-// A goody hut on the tile.
-export const goodyHutTerm = ({ dependencies, tile }: MoveContext): number =>
-  dependencies.goodyHutRegistry.getByTile(tile) !== null ? 60 : 0;
+// A goody hut on the tile that offers the unit something: the rules decide who opens one, so a unit that would only
+//  scatter it (in Civ1, a Barbarian or an aircraft, civ-clone/web-renderer#1638) isn't drawn to it.
+export const goodyHutTerm = ({
+  dependencies,
+  tile,
+  unit,
+}: MoveContext): number => {
+  const goodyHut = dependencies.goodyHutRegistry.getByTile(tile);
+
+  return goodyHut !== null && goodyHut.actions(unit).length > 0 ? 60 : 0;
+};
 
 // The unknown tiles around `tile` the unit could go on to: the sea a land unit can see across would count for ever,
 //  as a coast it could never reach (civ-clone/web-renderer#230).
